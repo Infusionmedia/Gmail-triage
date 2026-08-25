@@ -1,0 +1,6 @@
+node_modules/
+data/credentials.json
+data/token.json
+data/settings.json
+.env
+*.log

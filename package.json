@@ -1,0 +1,19 @@
+{
+  "name": "stillbox",
+  "version": "0.1.0",
+  "description": "A calm, keyboard-driven front door to Gmail. Your fonts, your colors, Markdown replies, triage queues.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "googleapis": "^140.0.0",
+    "marked": "^12.0.2",
+    "sanitize-html": "^2.13.0"
+  }
+}

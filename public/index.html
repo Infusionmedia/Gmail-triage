@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stillbox</title>
+<link rel="stylesheet" href="/style.css">
+<link id="google-fonts" rel="stylesheet" href="">
+</head>
+<body>
+
+<!-- Auth / setup screen -->
+<div id="auth-screen" class="auth-screen hidden">
+  <div class="auth-card">
+    <h1>Stillbox</h1>
+    <p class="auth-sub">A quiet room for your email.</p>
+    <div id="auth-content"></div>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+
+  <!-- Sidebar: queues -->
+  <nav class="sidebar" id="sidebar">
+    <div class="brand">Stillbox</div>
+    <button class="btn-compose" id="btn-compose" title="Compose (c)">Write</button>
+    <div class="queues" id="queues"></div>
+    <div class="sidebar-foot">
+      <button class="ghost" id="btn-settings" title="Settings">Settings</button>
+      <button class="ghost" id="btn-help" title="Shortcuts (?)">Keys</button>
+    </div>
+  </nav>
+
+  <!-- Main column -->
+  <main class="main">
+
+    <!-- List view -->
+    <section id="list-view" class="list-view">
+      <header class="list-header">
+        <h2 id="queue-title">—</h2>
+        <div class="list-header-right">
+          <span id="queue-progress" class="queue-progress"></span>
+          <input id="search" class="search" type="search" placeholder="Search…  ( / )" autocomplete="off">
+        </div>
+      </header>
+      <div id="thread-list" class="thread-list" tabindex="0"></div>
+      <div id="list-footer" class="list-footer"></div>
+    </section>
+
+    <!-- Thread view -->
+    <section id="thread-view" class="thread-view hidden">
+      <header class="thread-header">
+        <button class="ghost" id="btn-back" title="Back (u / esc)">← Back</button>
+        <h2 id="thread-subject"></h2>
+        <div class="thread-actions">
+          <button class="ghost" id="btn-view-toggle" title="Toggle reader / original (v)">Original</button>
+          <button class="ghost" id="btn-star" title="Star (s)">☆</button>
+          <button class="ghost" id="btn-move" title="Move to queue (m)">Move</button>
+          <button class="primary-quiet" id="btn-archive" title="Archive & next (e)">Done</button>
+        </div>
+      </header>
+      <div id="messages" class="messages"></div>
+      <div class="reply-bar" id="reply-bar">
+        <button class="primary" id="btn-reply" title="Reply (r)">Reply</button>
+        <button class="ghost" id="btn-reply-all" title="Reply all (shift+R)">Reply all</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Composer -->
+<div id="composer" class="composer hidden">
+  <div class="composer-inner">
+    <header class="composer-head">
+      <span id="composer-title">Reply</span>
+      <button class="ghost" id="btn-composer-close" title="Close (esc)">✕</button>
+    </header>
+    <div id="compose-fields" class="compose-fields hidden">
+      <input id="f-to" placeholder="To">
+      <input id="f-cc" placeholder="Cc">
+      <input id="f-subject" placeholder="Subject">
+    </div>
+    <div class="composer-body">
+      <textarea id="md-input" placeholder="Write in Markdown. **bold**, _italic_, lists, `code`, > quotes — it all becomes a clean email."></textarea>
+      <div id="md-preview" class="md-preview email-render"></div>
+    </div>
+    <footer class="composer-foot">
+      <label class="check"><input type="checkbox" id="include-quote" checked> Quote original</label>
+      <span class="spacer"></span>
+      <span id="send-status" class="send-status"></span>
+      <button class="primary" id="btn-send" title="Send (⌘/Ctrl+Enter)">Send</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Move-to-queue palette -->
+<div id="move-palette" class="overlay hidden">
+  <div class="palette">
+    <div class="palette-title">Move to…</div>
+    <div id="move-options" class="palette-options"></div>
+  </div>
+</div>
+
+<!-- Settings drawer -->
+<div id="settings-drawer" class="drawer hidden">
+  <div class="drawer-inner">
+    <header class="drawer-head">
+      <h3>Make it yours</h3>
+      <button class="ghost" id="btn-settings-close">✕</button>
+    </header>
+
+    <div class="setting-group">
+      <div class="setting-label">Mood</div>
+      <div class="preset-row" id="preset-row">
+        <button class="preset" data-preset="paper">Paper</button>
+        <button class="preset" data-preset="night">Night</button>
+        <button class="preset" data-preset="mist">Mist</button>
+      </div>
+      <label class="setting-line">Accent <input type="color" id="s-accent"></label>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">Type</div>
+      <label class="setting-line">Reading font
+        <select id="s-reading">
+          <option value="'Literata', Georgia, serif">Literata (serif)</option>
+          <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+          <option value="'Inter', system-ui, sans-serif">Inter (sans)</option>
+          <option value="'Atkinson Hyperlegible', system-ui, sans-serif">Atkinson Hyperlegible</option>
+          <option value="'iA Writer Quattro', 'JetBrains Mono', monospace">Quattro (mono-ish)</option>
+        </select>
+      </label>
+      <label class="setting-line">Text size <input type="range" id="s-size" min="14" max="20" step="1"> <span id="s-size-val"></span></label>
+      <label class="setting-line">Line width <input type="range" id="s-measure" min="50" max="90" step="2"> <span id="s-measure-val"></span></label>
+    </div>
+
+    <div class="setting-group">
+      <div class="setting-label">Calm</div>
+      <label class="check"><input type="checkbox" id="s-reader"> Re-typeset emails in my font (reader mode)</label>
+      <label class="check"><input type="checkbox" id="s-images"> Load remote images automatically</label>
+      <label class="check"><input type="checkbox" id="s-counts"> Show unread counts in sidebar</label>
+      <label class="check"><input type="checkbox" id="s-advance"> After “Done”, open the next email</label>
+    </div>
+  </div>
+</div>
+
+<!-- Help overlay -->
+<div id="help" class="overlay hidden">
+  <div class="palette help-card">
+    <div class="palette-title">Keyboard</div>
+    <div class="keys-grid">
+      <kbd>j</kbd><span>next email</span>
+      <kbd>k</kbd><span>previous email</span>
+      <kbd>enter</kbd><span>open</span>
+      <kbd>e</kbd><span>done (archive) &amp; next</span>
+      <kbd>r</kbd><span>reply</span>
+      <kbd>R</kbd><span>reply all</span>
+      <kbd>s</kbd><span>star</span>
+      <kbd>m</kbd><span>move to queue</span>
+      <kbd>v</kbd><span>reader ⇄ original</span>
+      <kbd>c</kbd><span>write new</span>
+      <kbd>/</kbd><span>search</span>
+      <kbd>1–9</kbd><span>jump to queue</span>
+      <kbd>u / esc</kbd><span>back</span>
+      <kbd>⌘↵</kbd><span>send</span>
+      <kbd>?</kbd><span>this help</span>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/vendor/marked/marked.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
