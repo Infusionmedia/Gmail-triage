@@ -66,4 +66,13 @@ lib/settings.js    data/settings.json with sensible defaults
 public/            The UI: one HTML file, one stylesheet, one script. No build.
 ```
 
-Security notes: sender HTML is sanitized server-side (two profiles: "original" keeps presentation, "reader" strips it); the original view additionally renders inside a sandboxed iframe with scripts disabled; remote images are `data-src`'d out until you opt in, which also blocks tracking pixels.
+## Image privacy
+
+Two independent layers:
+
+1. **Nothing loads on open.** Every `src` is stripped server-side before the email reaches your browser, so opening a message sends no request to anyone — no "opened at 9:42" signal. Images appear only when you click **Show images** on that email (or enable auto-loading in Settings).
+2. **Tracking pixels never load, period.** Before display, images that are ≤2px, styled invisible, or hosted on known open-tracker endpoints (Mailchimp, SendGrid, HubSpot, Klaviyo, `/wf/open`, `/open.gif`, …) are removed outright — even when you show images. Real images you do request are fetched by the local server through `/api/image-proxy` with no cookies, no referrer, and a generic user-agent, then cached for a day, so your browser never talks to the sender's servers directly.
+
+Honest limit: a *content* image served from a unique-per-recipient URL still reveals, when you choose to display it, that your IP fetched it at that moment — the proxy runs on your machine, so it can't hide your address the way Google's proxy does. Default behavior (images off) reveals nothing at all.
+
+Other security notes: sender HTML is sanitized server-side (two profiles: "original" keeps presentation, "reader" strips it); the original view additionally renders inside a sandboxed iframe with scripts disabled; the server binds to `127.0.0.1` only, and the image proxy refuses private/internal addresses at every redirect hop.

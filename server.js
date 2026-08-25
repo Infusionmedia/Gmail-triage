@@ -282,6 +282,60 @@ app.post('/api/preview', (req, res) => {
   res.json({ html: markdownToEmailHtml((req.body && req.body.markdown) || '') });
 });
 
+// ---- Image proxy ---------------------------------------------------------
+// Real images in emails are rewritten to load through here, so the browser
+// never contacts the sender's servers directly: no cookies, no referrer,
+// a generic user-agent, and each redirect hop is re-validated.
+
+function isPrivateHost(hostname) {
+  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (h === 'localhost' || h.endsWith('.local') || h === '::1' || h === '') return true;
+  const m = h.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+  if (!m) return false;
+  const a = Number(m[1]), b = Number(m[2]);
+  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+app.get('/api/image-proxy', async (req, res) => {
+  let url;
+  try {
+    url = new URL(String(req.query.url || ''));
+  } catch {
+    return res.status(400).end();
+  }
+  try {
+    let upstream;
+    for (let hop = 0; hop < 5; hop++) {
+      if (!/^https?:$/.test(url.protocol) || isPrivateHost(url.hostname)) {
+        return res.status(400).end();
+      }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      upstream = await fetch(url, {
+        signal: ctrl.signal,
+        redirect: 'manual',
+        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*,*/*;q=0.8' },
+      });
+      clearTimeout(timer);
+      if (upstream.status >= 300 && upstream.status < 400 && upstream.headers.get('location')) {
+        url = new URL(upstream.headers.get('location'), url);
+        continue;
+      }
+      break;
+    }
+    if (!upstream.ok) return res.status(502).end();
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    if (buf.length > 15 * 1024 * 1024) return res.status(413).end();
+    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(buf);
+  } catch {
+    res.status(502).end();
+  }
+});
+
 // Attachments passthrough.
 app.get('/api/messages/:mid/attachments/:aid', requireAuth, async (req, res, next) => {
   try {
@@ -306,7 +360,7 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: 'gmail_error', message: err.message });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, '127.0.0.1', () => {
   console.log(`\n  Stillbox is running → http://localhost:${PORT}\n`);
   if (!loadClientConfig(PORT)) {
     console.log('  No Google credentials found yet — see README.md for the one-time setup.\n');

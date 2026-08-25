@@ -307,7 +307,7 @@ function renderMessages() {
       </div>
       <div class="msg-meta-line">to ${esc(m.to.map((a) => a.name || a.email).join(', ') || 'me')}${m.cc.length ? ' · cc ' + esc(m.cc.map((a) => a.name || a.email).join(', ')) : ''}</div>
       <div class="msg-body">
-        ${blockedImgs ? `<div class="images-note">Remote images hidden<button data-load-images>Show images</button></div>` : ''}
+        ${blockedImgs ? `<div class="images-note">Images off until you ask · tracking pixels always removed<button data-load-images>Show images</button></div>` : ''}
         ${body}
       </div>
       ${m.attachments.length ? `<div class="attachments">${m.attachments.map((a) =>
